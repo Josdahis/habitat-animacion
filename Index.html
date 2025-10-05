@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador de Hábitat Espacial</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="nav-container">
+    <h1>🌌 Simulador de Hábitat Espacial</h1>
+    <button class="menu-toggle" id="menuToggle">☰</button>
+  </div>
+  <nav id="menu" class="menu">
+    <a href="#">Inicio</a>
+    <a href="#">Configuración</a>
+    <a href="#">Simulación</a>
+    <a href="#">Ayuda</a>
+  </nav>
+  <p>Configura tu misión antes de comenzar la simulación</p>
+</header>
+
+
+  <main>
+    <section class="config">
+<label for="suelo">🌍 Tipo de superficie:</label>
+<select id="suelo">
+  <option value="luna">Luna</option>
+  <option value="marte">Marte</option>
+  <option value="lunas_marte">Lunas de Marte (Fobos / Deimos)</option>
+  <option value="asteroide">Asteroide</option>
+  <option value="orbita">Órbita (sin superficie sólida)</option>
+</select>
+
+<!-- Lugar donde mostramos el tipo detectado (ya lo habíamos añadido antes) -->
+<p id="tipoSueloDetectado" style="margin-top:10px; font-weight:bold; color:#00ffaa;">
+  Tipo de suelo detectado: —
+</p>
+
+      <label for="material">🧱 Tipo de material:</label>
+      <select id="material">
+        <option value="metalico">Metálico</option>
+        <option value="inflable">Inflable</option>
+        <option value="in_situ">Construido in-situ</option>
+      </select>
+
+      <label for="tripulantes">👨‍🚀 Número de tripulantes:</label>
+      <input type="number" id="tripulantes" min="1" max="10" value="4">
+
+      <label for="duracion">⏱️ Duración de la misión (meses):</label>
+      <input type="number" id="duracion" min="1" max="36" value="6">
+
+      <button id="generar">Ver resumen</button>
+      <!-- Cuadro resumen (oculto al inicio) -->
+<div id="resumenPopup" class="popup">
+  <div class="popup-content">
+    <h2>Resumen de la Misión 🚀</h2>
+    <div id="resumenDatos"></div>
+    <button id="entrarSimulacion" onclick="entrarSimulacion()">Entrar a la simulación</button>
+  </div>
+</div>
+
+
+    </section>
+
+<div class="nasa-img">
+  <button id="cargarImagen">Cargar imagen NASA</button>
+  <img id="nasaImagen" src="" alt="Imagen de la NASA" style="display:none; max-width:100%; border-radius:10px; margin-top:10px;">
+</div>
+  </main>
+
+  <footer>
+    <p>Proyecto educativo inspirado en recursos de la NASA - EROR 404 TEAM </p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script>
+function entrarSimulacion() {
+  window.location.href = "simulacion.html"; // redirige a la simulación
+}
+</script>
+
+</body>
+<!-- Librería p5.js -->
+<script src="https://cdn.jsdelivr.net/npm/p5@1.9.0/lib/p5.min.js"></script>
+
+
+
+</html>

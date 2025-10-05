@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulación en curso 🌌</title>
+  <style>
+    body {
+      background-color: #0e0e1a;
+      color: #fff;
+      font-family: 'Poppins', sans-serif;
+      margin: 0;
+      overflow: hidden;
+      display: flex;
+    }
+
+    canvas {
+      flex: 1;
+      cursor: grab;
+    }
+
+    #panel {
+      width: 280px;
+      background: rgba(255,255,255,0.05);
+      padding: 15px;
+      backdrop-filter: blur(8px);
+      box-shadow: inset 0 0 20px rgba(0,255,170,0.3);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      border-left: 2px solid #00ffaa;
+    }
+
+    h2 {
+      color: #00ffaa;
+      margin-top: 0;
+    }
+
+    label {
+      display: block;
+      margin-top: 10px;
+      text-align: left;
+      width: 100%;
+    }
+
+    input[type="range"] {
+      width: 100%;
+    }
+
+    #volver {
+      background: #00ffaa;
+      color: #0e0e1a;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 15px;
+      cursor: pointer;
+      font-weight: bold;
+      margin-top: 15px;
+    }
+  </style>
+</head>
+<body>
+  <div id="panel">
+    <h2>⚙️ Controles</h2>
+    <p id="infoMision"></p>
+
+    <label>🌍 Gravedad</label>
+    <input type="range" id="gravedadSlider" min="0" max="1" step="0.01">
+
+    <label>🌡️ Radiación</label>
+    <input type="range" id="radiacionSlider" min="0" max="100" step="1">
+
+    <label>🫧 Oxígeno</label>
+    <input type="range" id="oxigenoSlider" min="0" max="100" step="1">
+
+    <label>📏 Tamaño del hábitat</label>
+    <input type="range" id="tamanoSlider" min="1" max="3" step="0.1" value="1">
+
+    <button id="volver" onclick="window.location.href='index.html'">← Volver</button>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/p5@1.9.0/lib/p5.min.js"></script>
+  <script>
+    // --- Datos guardados ---
+    let datos = localStorage.getItem("misionDatos");
+    let mision = datos ? JSON.parse(datos) : null;
+
+    let planeta = mision ? mision.suelo : "Desconocido";
+    let material = mision ? mision.material : "Desconocido";
+    let tripulantes = mision ? mision.tripulantes : 3;
+    let duracion = mision ? mision.duracion : 0;
+
+    // --- Configuración base ---
+    let gravedadBase = 0;
+    let colorSuelo, texturaSuelo;
+    switch (planeta) {
+      case "marte":
+        gravedadBase = 0.38;
+        colorSuelo = [150, 70, 40];
+        texturaSuelo = "rocas";
+        break;
+      case "luna":
+        gravedadBase = 0.16;
+        colorSuelo = [180, 180, 180];
+        texturaSuelo = "crateres";
+        break;
+      case "lunas_marte":
+        gravedadBase = 0.005;
+        colorSuelo = [170, 160, 120];
+        texturaSuelo = "rocas";
+        break;
+      case "asteroide":
+        gravedadBase = 0.001;
+        colorSuelo = [90, 90, 90];
+        texturaSuelo = "rugoso";
+        break;
+      case "orbita":
+        gravedadBase = 0;
+        colorSuelo = [10, 10, 25];
+        texturaSuelo = "espacio";
+        break;
+      default:
+        gravedadBase = 0.5;
+        colorSuelo = [100, 100, 100];
+    }
+
+    // --- Terreno editable ---
+    let terrenoX, terrenoY, terrenoAncho=400, terrenoAlto=200;
+    let arrastrando = false;
+
+    // --- Módulos y astronautas ---
+    let modulos = [];
+    let astronautas = [];
+    let gravedad, radiacion = 20, oxigeno = 80, tamanoHabitat = 1;
+
+    window.onload = () => {
+      document.getElementById("infoMision").innerHTML = `
+        🪐 ${planeta}<br>
+        🧱 ${material}<br>
+        👨‍🚀 ${tripulantes} tripulantes<br>
+        ⏱️ ${duracion} meses
+      `;
+      document.getElementById("gravedadSlider").value = gravedadBase;
+      document.getElementById("radiacionSlider").value = radiacion;
+      document.getElementById("oxigenoSlider").value = oxigeno;
+
+      terrenoX = window.innerWidth/2 - 280/2 - terrenoAncho/2;
+      terrenoY = window.innerHeight/2 - terrenoAlto/2;
+    };
+
+    class Modulo {
+      constructor(x, y, tipo) {
+        this.x = x;
+        this.y = y;
+        this.tipo = tipo;
+        this.tamano = 80;
+      }
+      dibujar() {
+        fill(this.tipo === "vida" ? "#00ffaa" :
+              this.tipo === "energia" ? "#ffaa00" :
+              "#00aaff");
+        stroke(255);
+        rect(this.x, this.y, this.tamano * tamanoHabitat, this.tamano * tamanoHabitat, 10);
+        fill(0);
+        noStroke();
+        textAlign(CENTER, CENTER);
+        text(this.tipo, this.x + (this.tamano * tamanoHabitat) / 2, this.y + (this.tamano * tamanoHabitat) / 2);
+      }
+    }
+
+    class Astronauta {
+      constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.tamano = 20;
+        this.dx = random(-1, 1);
+        this.dy = random(-1, 1);
+      }
+      mover() {
+        this.x += this.dx * (1 - gravedad);
+        this.y += this.dy * (1 - gravedad);
+        if (this.x < 0 || this.x > width) this.dx *= -1;
+        if (this.y < 0 || this.y > height) this.dy *= -1;
+      }
+      dibujar() {
+        fill("#ffffff");
+        ellipse(this.x, this.y, this.tamano);
+        fill("#00aaff");
+        ellipse(this.x, this.y - 5, this.tamano / 2); // casco
+      }
+    }
+
+    function setup() {
+      createCanvas(window.innerWidth - 280, window.innerHeight);
+      gravedad = gravedadBase;
+
+      modulos.push(new Modulo(150, 200, "vida"));
+      modulos.push(new Modulo(300, 200, "energia"));
+      modulos.push(new Modulo(450, 200, "laboratorio"));
+
+      for (let i = 0; i < tripulantes; i++) {
+        astronautas.push(new Astronauta(random(width), random(height)));
+      }
+    }
+
+    function draw() {
+      // --- Fondo y terreno editable ---
+      if (planeta === "orbita") {
+        background(10, 10, 25);
+        fill(255);
+        for (let i = 0; i < 100; i++) ellipse(random(width), random(height), random(1, 3));
+      } else {
+        background(colorSuelo);
+        // Dibujar terreno
+        fill(100, 50, 50, 150);
+        rect(terrenoX, terrenoY, terrenoAncho, terrenoAlto);
+
+        if (texturaSuelo === "crateres") {
+          for (let i = 0; i < 20; i++) ellipse(random(width), random(height), random(30, 100));
+        } else if (texturaSuelo === "rocas" || texturaSuelo === "rugoso") {
+          for (let i = 0; i < 50; i++) rect(random(width), random(height), random(10, 30), random(10, 30));
+        }
+      }
+
+      // --- Leer sliders ---
+      gravedad = parseFloat(document.getElementById("gravedadSlider").value);
+      radiacion = parseInt(document.getElementById("radiacionSlider").value);
+      oxigeno = parseInt(document.getElementById("oxigenoSlider").value);
+      tamanoHabitat = parseFloat(document.getElementById("tamanoSlider").value);
+
+      // --- Dibujar módulos ---
+      for (let m of modulos) m.dibujar();
+
+      // --- Dibujar astronautas ---
+      for (let a of astronautas) {
+        a.mover();
+        a.dibujar();
+      }
+
+      // --- Mostrar condiciones ---
+      fill(255);
+      textSize(14);
+      textAlign(LEFT);
+      text(`Gravedad: ${gravedad.toFixed(2)}g`, 10, 20);
+      text(`Radiación: ${radiacion}%`, 10, 40);
+      text(`Oxígeno: ${oxigeno}%`, 10, 60);
+
+      // --- Condiciones de fallo ---
+      if (oxigeno < 20 || radiacion > 80) {
+        fill(255, 0, 0);
+        textSize(28);
+        textAlign(CENTER);
+        text("⚠️ Misión fallida: condiciones críticas", width/2, height/2);
+        noLoop();
+      }
+    }
+
+    function windowResized() {
+      resizeCanvas(window.innerWidth - 280, window.innerHeight);
+    }
+
+    // --- Arrastrar terreno ---
+    function mousePressed() {
+      if(mouseX > terrenoX && mouseX < terrenoX + terrenoAncho && mouseY > terrenoY && mouseY < terrenoY + terrenoAlto) {
+        arrastrando = true;
+      }
+    }
+
+    function mouseReleased() { arrastrando = false; }
+
+    function mouseDragged() {
+      if(arrastrando){
+        terrenoX = mouseX - terrenoAncho/2;
+        terrenoY = mouseY - terrenoAlto/2;
+      }
+    }
+
+    // --- Cambiar tamaño del terreno con teclado ---
+    function keyPressed() {
+      if(key === 'W' || key === 'w') terrenoAlto += 10;
+      if(key === 'S' || key === 's') terrenoAlto -= 10;
+      if(key === 'D' || key === 'd') terrenoAncho += 10;
+      if(key === 'A' || key === 'a') terrenoAncho -= 10;
+    }
+
+  </script>
+</body>
+</html>
+
